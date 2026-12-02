@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JobRoleCraft AI — Interactive Database Design Map</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a30;
+      --surface-2: #17213d;
+      --border: #273459;
+      --text: #e6ecf8;
+      --muted: #9aa8c7;
+      --primary: #60a5fa;
+      --accent: #a78bfa;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --link: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #162142 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .container { max-width: 1320px; margin: 0 auto; }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .header h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+    .header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #071124;
+      border-color: var(--primary);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .pk { color: var(--primary); }
+    .fk { color: var(--accent); }
+    .uq { color: var(--success); }
+    .idx { color: var(--warning); }
+    .xdb { color: var(--link); }
+
+    .reset-btn {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: var(--link);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .reset-btn:hover { text-decoration: underline; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.85fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      font-family: ui-monospace, monospace;
+    }
+    .panel-title { margin: 2px 0 0; font-size: 17px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 680px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .flow-arrow {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, monospace;
+      margin: 12px 0;
+      padding: 6px;
+      border-radius: 6px;
+      background: rgba(96, 165, 250, 0.06);
+      border: 1px dashed var(--border);
+    }
+
+    .node-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    .node-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+    .node-active {
+      border-color: var(--primary) !important;
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.35);
+    }
+    .node-related {
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.25);
+    }
+    .node-dimmed { opacity: 0.32; }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-name {
+      font-family: ui-monospace, monospace;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .col-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      padding: 2px 0;
+    }
+    .col-type { color: var(--muted); font-size: 11px; }
+
+    .mongo-desc {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .payload-box {
+      margin-top: 8px;
+      padding: 8px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--text);
+    }
+
+    .inspector {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      position: sticky;
+      top: 20px;
+    }
+    .inspector-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    .inspector-box h4 {
+      margin: 0 0 6px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+    }
+    .inspector-box p { margin: 0; color: var(--muted); font-size: 12.5px; }
+
+    .rel-btn {
+      display: inline-block;
+      margin: 4px 6px 0 0;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .rel-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 980px) { .rules-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .rules-grid { grid-template-columns: 1fr; } }
+
+    .rule-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .rule-card h3 { margin: 6px 0 8px; font-size: 15px; }
+    .rule-card p { margin: 0; font-size: 13px; color: var(--muted); }
+    code {
+      font-family: ui-monospace, monospace;
+      background: var(--bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--text);
+      font-size: 12px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>JobRoleCraft AI — Database Design Visual Map</h1>
+        <p>Click any MySQL table, MongoDB collection, or Qdrant vector store to inspect keys, relationships, and design patterns.</p>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-all" onclick="switchTab('all')">All 3 Databases</button>
+        <button class="tab-btn" id="tab-mysql" onclick="switchTab('mysql')">MySQL ER Focus</button>
+        <button class="tab-btn" id="tab-rules" onclick="switchTab('rules')">6 Design Mastery Rules</button>
+      </div>
+    </header>
+
+    <div class="legend" id="legend">
+      <strong style="color: var(--text)">Legend:</strong>
+      <span><span class="badge pk">PK</span> Primary Key</span>
+      <span><span class="badge fk">FK</span> Foreign Key (CASCADE)</span>
+      <span><span class="badge uq">UQ</span> Unique + Index</span>
+      <span><span class="badge idx">IDX</span> Index</span>
+      <span><span class="badge xdb">XDB</span> Cross-DB ID Link</span>
+      <button class="reset-btn" onclick="resetSelection()">Reset Highlight</button>
+    </div>
+
+    <div class="workspace" id="workspace">
+      <div>
+        <!-- MySQL Panel -->
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow" style="color: var(--primary)">Relational Source of Truth (ACID + Foreign Keys)</div>
+              <h2 class="panel-title">MySQL 8 — 6 Normalized Tables (Alembic Managed)</h2>
+            </div>
+            <span class="pill">jobrolecraft_db</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="node-card" id="card-users" onclick="selectNode('users')">
+              <div class="card-top">
+                <span class="card-name">users</span>
+                <span class="pill" style="color: var(--primary)">Root Entity</span>
+              </div>
+              <div class="col-row"><span><span class="badge pk">PK</span> id</span><span class="col-type">INT</span></div>
+              <div class="col-row"><span>name</span><span class="col-type">VARCHAR(100)</span></div>
+              <div class="col-row"><span><span class="badge uq">UQ</span> email</span><span class="col-type">VARCHAR(200)</span></div>
+              <div class="col-row"><span>password</span><span class="col-type">VARCHAR(300)</span></div>
+              <div class="col-row"><span>is_active, created_at</span><span class="col-type">BOOL, DT</span></div>
+            </div>
+
+            <div class="node-card" id="card-refresh_tokens" onclick="selectNode('refresh_tokens')">
+              <div class="card-top">
+                <span class="card-name">refresh_tokens</span>
+                <span class="pill">N : 1 users</span>
+              </div>
+              <div class="col-row"><span><span class="badge pk">PK</span> id</span><span class="col-type">INT</span></div>
+              <div class="col-row"><span><span class="badge fk">FK</span> user_id → users.id</span><span class="col-type">CASCADE</span></div>
+              <div class="col-row"><span><span class="badge uq">UQ</span> token</span><span class="col-type">VARCHAR(500)</span></div>
+              <div class="col-row"><span>expires_at, is_revoked</span><span class="col-type">DT, BOOL</span></div>
+              <div class="col-row"><span>created_at</span><span class="col-type">DATETIME</span></div>
+            </div>
+          </div>
+
+          <div class="flow-arrow">▼ 1 User owns many Resumes, Job Postings, Applications &amp; Mock Interviews (1 : N) ▼</div>
+
+          <div class="grid-2">
+            <div class="node-card" id="card-resumes_meta" onclick="selectNode('resumes_meta')">
+              <div class="card-top">
+                <span class="card-name">resumes_meta</span>
+                <span class="pill" style="color: var(--warning)">Async State</span>
+              </div>
+              <div class="col-row"><span><span class="badge pk">PK</span> id</span><span class="col-type">INT</span></div>
+              <div class="col-row"><span><span class="badge fk">FK</span> user_id → users.id</span><span class="col-type">CASCADE</span></div>
+              <div class="col-row"><span>file_name, file_path</span><span class="col-type">VARCHAR</span></div>
+              <div class="col-row"><span><span class="badge xdb">XDB</span> mongo_doc_id</span><span class="col-type">VARCHAR(64)</span></div>
+              <div class="col-row"><span>status, error_message</span><span class="col-type">processing|ready|failed</span></div>
+            </div>
+
+            <div class="node-card" id="card-job_postings" onclick="selectNode('job_postings')">
+              <div class="card-top">
+                <span class="card-name">job_postings</span>
+                <span class="pill">N : 1 users</span>
+              </div>
+              <div class="col-row"><span><span class="badge pk">PK</span> id</span><span class="col-type">INT</span></div>
+              <div class="col-row"><span><span class="badge fk">FK</span> user_id → users.id</span><span class="col-type">CASCADE</span></div>
+              <div class="col-row"><span>title, company</span><span class="col-type">VARCHAR(200)</span></div>
+              <div class="col-row"><span>experience_level</span><span class="col-type">VARCHAR(50)</span></div>
+              <div class="col-row"><span><span class="badge xdb">XDB</span> mongo_doc_id</span><span class="col-type">VARCHAR(64)</span></div>
+            </div>
+          </div>
+
+          <div class="flow-arrow">▼ resumes_meta (M) ↔ job_postings (N) resolved by applications bridge table ▼</div>
+
+          <div class="grid-2">
+            <div class="node-card" id="card-applications" onclick="selectNode('applications')">
+              <div class="card-top">
+                <span class="card-name">applications</span>
+                <span class="pill" style="color: var(--success)">M:N Bridge + Funnel</span>
+              </div>
+              <div class="col-row"><span><span class="badge pk">PK</span> id</span><span class="col-type">INT</span></div>
+              <div class="col-row"><span><span class="badge fk">FK</span> user_id → users.id</span><span class="col-type">CASCADE</span></div>
+              <div class="col-row"><span><span class="badge fk">FK</span> job_id → job_postings.id</span><span class="col-type">CASCADE</span></div>
+              <div class="col-row"><span><span class="badge fk">FK</span> resume_id → resumes_meta.id</span><span class="col-type">CASCADE</span></div>
+              <div class="col-row"><span>status, match_score</span><span class="col-type">saved..offer, FLOAT</span></div>
+              <div class="col-row"><span><span class="badge xdb">XDB</span> match_report_mongo_id</span><span class="col-type">VARCHAR(64)</span></div>
+            </div>
+
+            <div class="node-card" id="card-interview_sessions" onclick="selectNode('interview_sessions')">
+              <div class="card-top">
+                <span class="card-name">interview_sessions</span>
+                <span class="pill">N : 1 applications</span>
+              </div>
+              <div class="col-row"><span><span class="badge pk">PK</span> id</span><span class="col-type">INT</span></div>
+              <div class="col-row"><span><span class="badge fk">FK</span> user_id → users.id</span><span class="col-type">CASCADE</span></div>
+              <div class="col-row"><span><span class="badge fk">FK</span> application_id → applications.id</span><span class="col-type">CASCADE</span></div>
+              <div class="col-row"><span><span class="badge xdb">XDB</span> mongo_transcript_id</span><span class="col-type">VARCHAR(64)</span></div>
+              <div class="col-row"><span>avg_answer_score, status</span><span class="col-type">FLOAT, active|completed</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Mongo + Qdrant Row -->
+        <div class="grid-2" id="polyglot-section">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="eyebrow" style="color: var(--success)">Variable JSON &amp; Logs</div>
+                <h2 class="panel-title">MongoDB — 5 Collections</h2>
+              </div>
+              <span class="pill">jobrolecraft_mongo</span>
+            </div>
+
+            <div style="display: grid; gap: 10px;">
+              <div class="node-card" id="card-parsed_resumes" onclick="selectNode('parsed_resumes')">
+                <div class="card-top">
+                  <span class="card-name">parsed_resumes</span>
+                  <span class="pill" style="color: var(--link)">↔ resumes_meta</span>
+                </div>
+                <p class="mongo-desc">Variable sections: summary, skills[], experience[], projects[], education[]</p>
+              </div>
+
+              <div class="node-card" id="card-parsed_jds" onclick="selectNode('parsed_jds')">
+                <div class="card-top">
+                  <span class="card-name">parsed_jds</span>
+                  <span class="pill" style="color: var(--link)">↔ job_postings</span>
+                </div>
+                <p class="mongo-desc">Extracted must_have_skills[], nice_to_have_skills[], responsibilities[]</p>
+              </div>
+
+              <div class="node-card" id="card-match_reports" onclick="selectNode('match_reports')">
+                <div class="card-top">
+                  <span class="card-name">match_reports</span>
+                  <span class="pill" style="color: var(--link)">↔ applications</span>
+                </div>
+                <p class="mongo-desc">Matched evidence + similarity scores, missing_skills[], bullet_rewrites[]</p>
+              </div>
+
+              <div class="node-card" id="card-interview_transcripts" onclick="selectNode('interview_transcripts')">
+                <div class="card-top">
+                  <span class="card-name">interview_transcripts</span>
+                  <span class="pill" style="color: var(--link)">↔ interview_sessions</span>
+                </div>
+                <p class="mongo-desc">Nested messages[]: question, user_answer, ai_feedback, score, chunks[]</p>
+              </div>
+
+              <div class="node-card" id="card-rag_traces" onclick="selectNode('rag_traces')">
+                <div class="card-top">
+                  <span class="card-name">rag_traces</span>
+                  <span class="pill" style="color: var(--warning)">AI Observability</span>
+                </div>
+                <p class="mongo-desc">Retrieved chunks + cosine scores + qdrant/llm latency_ms + model name</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="eyebrow" style="color: var(--accent)">384-Dim Cosine Embeddings</div>
+                <h2 class="panel-title">Qdrant — 2 Collections</h2>
+              </div>
+              <span class="pill">BAAI/bge-small-en-v1.5</span>
+            </div>
+
+            <div style="display: grid; gap: 12px;">
+              <div class="node-card" id="card-resume_chunks" onclick="selectNode('resume_chunks')">
+                <div class="card-top">
+                  <span class="card-name">resume_chunks</span>
+                  <span class="pill" style="color: var(--accent)">384d · Cosine</span>
+                </div>
+                <p class="mongo-desc">Semantic chunks of resume experience bullets, skills, and project descriptions.</p>
+                <div class="payload-box">payload: { user_id, resume_id, section, text }</div>
+                <p class="mongo-desc" style="color: var(--warning)">Security: Always filter by user_id == current_user.id</p>
+              </div>
+
+              <div class="node-card" id="card-job_chunks" onclick="selectNode('job_chunks')">
+                <div class="card-top">
+                  <span class="card-name">job_chunks</span>
+                  <span class="pill" style="color: var(--accent)">384d · Cosine</span>
+                </div>
+                <p class="mongo-desc">Semantic vectors of JD must-have and nice-to-have requirements.</p>
+                <div class="payload-box">payload: { user_id, job_id, requirement_type, text }</div>
+                <p class="mongo-desc" style="color: var(--warning)">Cleanup: Delete points by job_id when job is deleted</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Inspector Sidebar -->
+      <aside class="inspector">
+        <div class="eyebrow" id="ins-badge" style="color: var(--primary)">Interactive Inspector</div>
+        <h2 style="margin: 4px 0 6px; font-size: 20px;" id="ins-title">Click any table or collection</h2>
+        <p style="margin: 0; font-size: 13px; color: var(--muted);" id="ins-sub">
+          Connected entities will light up on the left while unrelated ones dim out.
+        </p>
+
+        <div id="ins-content">
+          <div class="inspector-box">
+            <h4>Quick Start</h4>
+            <p>Click <code>applications</code> to see how a Many-to-Many bridge table works, or click <code>resumes_meta</code> to see how MySQL coordinates with MongoDB &amp; Qdrant.</p>
+          </div>
+          <div class="inspector-box">
+            <h4>Polyglot Rule of Thumb</h4>
+            <p>MySQL holds structured IDs, state, and numeric metrics; MongoDB holds flexible nested JSON; Qdrant holds 384-d embeddings.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Mastery Rules View -->
+    <section class="rules-grid hidden" id="rules-view">
+      <div class="rule-card">
+        <div class="eyebrow" style="color: var(--primary)">Rule 1 · Authorization Speed</div>
+        <h3>Keep <code>user_id</code> on Every Child Table</h3>
+        <p>Even when a table links through another parent (like <code>applications</code> → <code>job_id</code>), storing an indexed <code>user_id</code> lets routes verify ownership with one fast query (<code>WHERE id = ? AND user_id = ?</code>) without extra JOINs.</p>
+      </div>
+      <div class="rule-card">
+        <div class="eyebrow" style="color: var(--accent)">Rule 2 · Bridge Tables</div>
+        <h3>Resolve M:N Using <code>applications</code></h3>
+        <p>One resume applies to many jobs, and one job can be tested with multiple resumes. <code>applications</code> turns Many-to-Many into two clean 1:N relationships and holds pair-specific fields like <code>match_score</code> and <code>status</code>.</p>
+      </div>
+      <div class="rule-card">
+        <div class="eyebrow" style="color: var(--success)">Rule 3 · Integrity</div>
+        <h3>Enforce <code>ON DELETE CASCADE</code></h3>
+        <p>Foreign keys prevent invalid IDs from ever being inserted, and <code>CASCADE</code> automatically cleans up child rows when a parent user, job, or resume is deleted—zero orphan rows.</p>
+      </div>
+      <div class="rule-card">
+        <div class="eyebrow" style="color: var(--warning)">Rule 4 · Indexing Discipline</div>
+        <h3>Index Filters &amp; FKs, Skip Heavy Text</h3>
+        <p>Indexes speed up <code>WHERE</code> and <code>JOIN</code> (<code>users.email</code>, <code>refresh_tokens.token</code>, all <code>*_id</code> FKs), but slow down writes if added blindly—so fields like <code>error_message</code> stay unindexed.</p>
+      </div>
+      <div class="rule-card">
+        <div class="eyebrow" style="color: var(--link)">Rule 5 · Right DB for the Job</div>
+        <h3>Split Relational, Document &amp; Vector Data</h3>
+        <p>Don't force variable nested resume JSON into 20 nullable SQL columns, and don't try to run SQL funnel analytics on raw MongoDB transcripts. Let each engine do what it excels at.</p>
+      </div>
+      <div class="rule-card">
+        <div class="eyebrow" style="color: var(--danger)">Rule 6 · Distributed Safety</div>
+        <h3>MySQL Owns the State Machine</h3>
+        <p>Because MySQL, MongoDB, and Qdrant don't share one ACID transaction, MySQL tracks <code>status</code> (<code>processing → ready | failed</code>) and links <code>mongo_doc_id</code> only after Mongo + Qdrant succeed.</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const INFO = {
+      users: {
+        badge: "MySQL · Root Table",
+        title: "users",
+        sub: "Central identity table. Every user-owned resource traces back here.",
+        related: ["refresh_tokens", "resumes_meta", "job_postings", "applications", "interview_sessions"],
+        why: "Separates authentication identity from resumes, jobs, and tokens (database normalization).",
+        keys: "PK: id | Unique + Index: email",
+        lesson: "1 User → Many Resumes, Jobs, Tokens, Applications (1:N)."
+      },
+      refresh_tokens: {
+        badge: "MySQL · Session Security",
+        title: "refresh_tokens",
+        sub: "Tracks 7-day JWT refresh tokens so logout and revocation work reliably.",
+        related: ["users"],
+        why: "Access tokens are stateless; storing refresh tokens in MySQL lets you revoke sessions immediately.",
+        keys: "PK: id | FK: user_id → users.id (CASCADE) | Unique + Index: token",
+        lesson: "Separating tokens into their own table lets one user log in from multiple devices independently."
+      },
+      resumes_meta: {
+        badge: "MySQL · State Machine",
+        title: "resumes_meta",
+        sub: "Tracks file metadata, async processing status, and MongoDB/Qdrant links.",
+        related: ["users", "applications", "parsed_resumes", "resume_chunks"],
+        why: "Upload returns 202 immediately; background task updates status ('processing' → 'ready' | 'failed') and mongo_doc_id.",
+        keys: "PK: id | FK: user_id → users.id (CASCADE) | Link: mongo_doc_id",
+        lesson: "Notice mongo_doc_id is nullable because the MySQL row exists before background parsing finishes."
+      },
+      job_postings: {
+        badge: "MySQL · Job Metadata",
+        title: "job_postings",
+        sub: "Stores structured job header fields linked to parsed JD requirements in MongoDB.",
+        related: ["users", "applications", "parsed_jds", "job_chunks"],
+        why: "Enables fast SQL search/sorting by company, title, and experience level.",
+        keys: "PK: id | FK: user_id → users.id (CASCADE) | Link: mongo_doc_id",
+        lesson: "Relational header in MySQL + requirement arrays in MongoDB + requirement vectors in Qdrant."
+      },
+      applications: {
+        badge: "MySQL · Bridge (Junction) Table",
+        title: "applications",
+        sub: "Connects User + JobPosting + ResumeMeta with funnel status and match_score.",
+        related: ["users", "resumes_meta", "job_postings", "interview_sessions", "match_reports"],
+        why: "Resolves Many-to-Many (Resumes ↔ Jobs) and stores pair attributes (status, match_score).",
+        keys: "PK: id | FKs: user_id, job_id, resume_id (CASCADE) | Link: match_report_mongo_id",
+        lesson: "Keeping numeric match_score here powers fast SQL funnel analytics (JOIN + GROUP BY)."
+      },
+      interview_sessions: {
+        badge: "MySQL · Practice Tracking",
+        title: "interview_sessions",
+        sub: "Tracks mock interview sessions per application and overall average score.",
+        related: ["users", "applications", "interview_transcripts"],
+        why: "Links practice interviews to a specific resume+job pair and summarizes scores for SQL dashboards.",
+        keys: "PK: id | FKs: user_id, application_id (CASCADE) | Link: mongo_transcript_id",
+        lesson: "1 Application → Many Interview Sessions over time (1:N)."
+      },
+      parsed_resumes: {
+        badge: "MongoDB Collection",
+        title: "parsed_resumes",
+        sub: "Flexible JSON document for extracted resume sections.",
+        related: ["resumes_meta", "resume_chunks"],
+        why: "Every candidate's resume has different sections and nested arrays—ideal for MongoDB.",
+        keys: "_id (stored in resumes_meta.mongo_doc_id) | user_id | resume_id",
+        lesson: "Store user_id and resume_id in Mongo too for fast cleanup and filtering."
+      },
+      parsed_jds: {
+        badge: "MongoDB Collection",
+        title: "parsed_jds",
+        sub: "Structured must_have_skills, nice_to_have_skills, and responsibilities.",
+        related: ["job_postings", "job_chunks"],
+        why: "Clean skill arrays make exact keyword matching trivial alongside Qdrant vector similarity.",
+        keys: "_id (stored in job_postings.mongo_doc_id) | user_id | job_id",
+        lesson: "Feeds both keyword overlap and Qdrant job_chunks indexing."
+      },
+      match_reports: {
+        badge: "MongoDB Collection",
+        title: "match_reports",
+        sub: "Full RAG match breakdown: evidence citations, missing skills, bullet rewrites.",
+        related: ["applications", "rag_traces"],
+        why: "Rich nested LLM output belongs in MongoDB while the summary match_score lives in MySQL.",
+        keys: "_id (stored in applications.match_report_mongo_id)",
+        lesson: "Summary metric in SQL, rich nested explanation in NoSQL."
+      },
+      interview_transcripts: {
+        badge: "MongoDB Collection",
+        title: "interview_transcripts",
+        sub: "Multi-turn Q&A history with AI feedback, scores, and referenced resume chunks.",
+        related: ["interview_sessions", "rag_traces"],
+        why: "Appends turns into messages[] naturally without creating complex turn-by-turn SQL JOINs.",
+        keys: "_id (stored in interview_sessions.mongo_transcript_id)",
+        lesson: "Classic MongoDB embedded-array pattern for bounded conversation threads."
+      },
+      rag_traces: {
+        badge: "MongoDB · AI Observability",
+        title: "rag_traces",
+        sub: "Audit receipt of retrieved chunks, cosine scores, model name, and latencies.",
+        related: ["match_reports", "interview_transcripts", "resume_chunks"],
+        why: "Lets you debug retrieval quality vs LLM quality and measure Qdrant vs Gemini latency.",
+        keys: "_id | user_id | pipeline_type | retrieved_chunks[] | latency_ms{}",
+        lesson: "Append-only telemetry logs are a flagship MongoDB use case."
+      },
+      resume_chunks: {
+        badge: "Qdrant Vector Collection",
+        title: "resume_chunks",
+        sub: "384-dim Cosine vectors for each resume bullet/project/skill chunk.",
+        related: ["resumes_meta", "parsed_resumes", "rag_traces"],
+        why: "Finds semantically matching experience even when wording differs from the JD.",
+        keys: "Payload: { user_id, resume_id, section, text }",
+        lesson: "Strict user_id payload filter prevents cross-user resume leakage."
+      },
+      job_chunks: {
+        badge: "Qdrant Vector Collection",
+        title: "job_chunks",
+        sub: "384-dim Cosine vectors for JD requirements and responsibilities.",
+        related: ["job_postings", "parsed_jds"],
+        why: "Allows requirement-by-requirement semantic comparison against resume_chunks.",
+        keys: "Payload: { user_id, job_id, requirement_type, text }",
+        lesson: "Deleting a job_posting also deletes its Qdrant points by job_id filter."
+      }
+    };
+
+    const ALL = Object.keys(INFO);
+
+    function selectNode(id) {
+      const item = INFO[id];
+      if (!item) return;
+      ALL.forEach(k => {
+        const el = document.getElementById("card-" + k);
+        if (!el) return;
+        el.classList.remove("node-active", "node-related", "node-dimmed");
+        if (k === id) el.classList.add("node-active");
+        else if (item.related.includes(k)) el.classList.add("node-related");
+        else el.classList.add("node-dimmed");
+      });
+
+      document.getElementById("ins-badge").textContent = item.badge;
+      document.getElementById("ins-title").textContent = item.title;
+      document.getElementById("ins-sub").textContent = item.sub;
+      document.getElementById("ins-content").innerHTML = `
+        <div class="inspector-box">
+          <h4>Why It Exists</h4>
+          <p>${item.why}</p>
+        </div>
+        <div class="inspector-box">
+          <h4>Keys &amp; Links</h4>
+          <p style="font-family: ui-monospace, monospace; color: var(--link); word-break: break-word;">${item.keys}</p>
+        </div>
+        <div class="inspector-box">
+          <h4>Connected Nodes</h4>
+          <div>${item.related.map(r => `<button class="rel-btn" onclick="selectNode('${r}')">${r}</button>`).join("")}</div>
+        </div>
+        <div class="inspector-box">
+          <h4>DB Design Takeaway</h4>
+          <p>${item.lesson}</p>
+        </div>
+      `;
+    }
+
+    function resetSelection() {
+      ALL.forEach(k => {
+        const el = document.getElementById("card-" + k);
+        if (el) el.classList.remove("node-active", "node-related", "node-dimmed");
+      });
+    }
+
+    function switchTab(mode) {
+      const ws = document.getElementById("workspace");
+      const rules = document.getElementById("rules-view");
+      const poly = document.getElementById("polyglot-section");
+      const legend = document.getElementById("legend");
+
+      ["all", "mysql", "rules"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("active", t === mode);
+      });
+
+      if (mode === "rules") {
+        ws.classList.add("hidden");
+        legend.classList.add("hidden");
+        rules.classList.remove("hidden");
+      } else {
+        rules.classList.add("hidden");
+        ws.classList.remove("hidden");
+        legend.classList.remove("hidden");
+        poly.classList.toggle("hidden", mode === "mysql");
+      }
+    }
+  </script>
+</body>
+</html>

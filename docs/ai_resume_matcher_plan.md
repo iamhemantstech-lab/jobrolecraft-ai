@@ -1,6 +1,6 @@
 # AI Resume-to-Job Matcher & Interview Coach — Step-by-Step Build Plan & Flow
 
-> **Reference:** Based on [ai_resume_matcher_blueprint.md](file:///c:/Users/ADMIN/Documents/hemant-python/ai_resume_matcher_blueprint.md)  
+> **Reference:** Based on [ai_resume_matcher_blueprint.md](file:///c:/Users/ADMIN/Documents/hemant-python/JobRoleCraft%20AI/docs/ai_resume_matcher_blueprint.md)  
 > **Scope:** Sequential build plan, execution order, and runtime flows only (no implementation code).
 
 ---
