@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db import get_mysqldb, init_qdrant_collections, mongo_client, qdrant_client
+from app.routers import api_router
 
 
 @asynccontextmanager
@@ -25,6 +26,8 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+app.include_router(api_router)
 
 
 def _probe_service(check: Callable[[], object]) -> str:
