@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 
 import jwt
 from pwdlib import PasswordHash
@@ -19,7 +20,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 def _create_token(data: dict, expires_delta: timedelta, token_type: str) -> tuple[str, datetime]:
     encode_data = data.copy()
     expiry_time = datetime.now(timezone.utc) + expires_delta
-    encode_data.update({"exp": expiry_time, "type": token_type})
+    encode_data.update({"exp": expiry_time, "type": token_type, "jti": uuid4().hex})
     token = jwt.encode(
         encode_data,
         settings.JWT_SECRET_KEY,

@@ -9,7 +9,7 @@
 - **`generate_hash_password(password)` / `verify_password(plain_password, hashed_password)`:**
   - Uses `pwdlib.PasswordHash.recommended()` (Argon2) to hash passwords before saving to MySQL and verify them safely during login.
 - **`_create_token(data, expires_delta, token_type)`:**
-  - Shared internal helper that copies `data`, attaches `exp` (UTC expiration) and `type` (`"access"` or `"refresh"`), and signs the JWT with `settings.JWT_SECRET_KEY` + `settings.JWT_ALGORITHM`.
+  - Shared internal helper that copies `data`, attaches `exp` (UTC expiration), `type` (`"access"` or `"refresh"`), and a unique `jti` (`uuid4().hex` so tokens issued within the same second never collide in MySQL), then signs the JWT with `settings.JWT_SECRET_KEY` + `settings.JWT_ALGORITHM`.
 - **`create_access_token(data)`:**
   - Issues a short-lived token (`ACCESS_TOKEN_EXPIRE_MINUTES`, default 15 mins) with `"type": "access"`.
 - **`create_refresh_token(data)`:**
